@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beautysmith Kenya | The Art of Refinement</title>
+    <comment-tag id="1"><meta name="description" content="Nairobi's premier beauty sanctuary. Experience architectural hair sculpting, molecular skin repair, and editorial bridal artistry at Beautysmith."></comment-tag id="1">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.27/bundled/lenis.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Plus+Jakarta+Sans:wght@200;300;400;500&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --salon-pink: #E9D5CA;
+            --salon-accent: #D4A373;
+            --obsidian: #0A0A0A;
+            --bone: #F5F2EB;
+            --font-serif: 'Cormorant Garamond', serif;
+            --font-sans: 'Plus Jakarta Sans', sans-serif;
+            --font-gaming: 'Orbitron', sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--obsidian);
+            color: var(--bone);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* --- UI ELEMENTS --- */
+        .preloader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--obsidian); z-index: 20000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .loader-line { width: 0%; height: 1px; background: var(--salon-accent); margin-top: 20px; }
+
+        .grain {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("https://grainy-gradients.vercel.app/noise.svg");
+            opacity: 0.04; pointer-events: none; z-index: 9000;
+        }
+
+        h1, h2, h3 { font-family: var(--font-serif); font-weight: 300; }
+
+        /* --- CURSOR --- */
+        @media (hover: hover) and (pointer: fine) {
+            * { cursor: none !important; }
+            .cursor {
+                position: fixed; width: 8px; height: 8px;
+                background: var(--salon-accent); border-radius: 50%;
+                pointer-events: none; z-index: 10000; mix-blend-mode: difference;
+            }
+            .cursor-follower {
+                position: fixed; width: 40px; height: 40px;
+                border: 1px solid rgba(212, 163, 115, 0.4); border-radius: 50%;
+                pointer-events: none; z-index: 9999;
+                transition: width 0.3s, height 0.3s, background 0.3s, border 0.3s;
+            }
+        }
+
+        /* --- NAVIGATION --- */
+        nav { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s; }
+        nav.nav-hidden { transform: translateY(-100%); }
+        nav.nav-scrolled {
+            background: rgba(10, 10, 10, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* --- OVERLAYS --- */
+        .menu-overlay, .booking-modal, .sub-gallery-overlay, .lightbox-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1500; visibility: hidden; opacity: 0;
+            transition: visibility 0.4s, opacity 0.4s;
+        }
+        .menu-overlay { background: var(--bone); color: var(--obsidian); display: flex; flex-direction: column; justify-content: center; padding: 5vw; }
+        .booking-modal { background: var(--obsidian); left: auto; right: 0; width: 100%; transform: translateX(100%); transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); visibility: visible; opacity: 1; }
+        @media (min-width: 768px) { .booking-modal { width: 40%; } }
+
+        .sub-gallery-overlay { 
+            background: var(--obsidian); 
+            z-index: 2500; 
+            overflow-y: auto;
+            padding: 10vw 0;
+            overscroll-behavior: contain;
+            scrollbar-width: none; 
+            -ms-overflow-style: none;
+        }
+        .sub-gallery-overlay::-webkit-scrollbar { display: none; }
+        .sub-gallery-overlay.active { visibility: visible; opacity: 1; }
+
+        .lightbox-modal { 
+            background: rgba(0,0,0,0.98); 
+            z-index: 5000; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 2rem; 
+            cursor: zoom-out; 
+        }
+        .lightbox-content { max-width: 90%; max-height: 90%; object-fit: contain; transform: scale(0.9); transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+        .lightbox-modal.active { visibility: visible; opacity: 1; }
+        .lightbox-modal.active .lightbox-content { transform: scale(1); }
+
+        .menu-link-item { font-family: var(--font-serif); font-size: 10vw; md:font-size: 6vw; line-height: 1.1; cursor: pointer; transition: color 0.3s; }
+        .menu-link-item:hover { color: var(--salon-accent); font-style: italic; }
+
+        /* --- MARQUEE BRIDGE --- */
+        .marquee-bridge {
+            width: 100%; overflow: hidden; white-space: nowrap; 
+            padding: 4rem 0; 
+            border-top: 1px solid rgba(255,255,255,0.05); 
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            background: var(--obsidian);
+            position: relative;
+            -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+            mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+        }
+        .marquee-inner { display: inline-block; animation: marquee 35s linear infinite; will-change: transform; }
+        .marquee-bridge:hover .marquee-inner { animation-play-state: paused; }
+        .marquee-text { font-family: var(--font-serif); font-size: clamp(3rem, 7vw, 9rem); italic; text-transform: uppercase; margin-right: 4rem; color: var(--bone); opacity: 0.85; letter-spacing: 0.15em; display: inline-flex; align-items: center; }
+        .marquee-text span.italic { font-style: italic; font-weight: 300; }
+        .marquee-text .sep { color: var(--salon-accent); margin: 0 3rem; font-size: 0.5em; opacity: 0.6; }
+        @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        /* --- ATELIER MENU: KINETIC ACCORDION --- */
+        .menu-accordion-section {
+            height: 100vh;
+            min-height: 700px;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--obsidian);
+            color: var(--bone);
+            position: relative;
+            z-index: 25;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .accordion-item {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            transition: flex 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .accordion-item.active { flex: 5; }
+
+        .accordion-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover; opacity: 0;
+            transform: scale(1.1);
+            transition: opacity 0.8s ease, transform 1.2s ease;
+            z-index: 0; filter: grayscale(1);
+        }
+
+        .accordion-item.active .accordion-bg {
+            opacity: 0.4; transform: scale(1); filter: grayscale(0);
+        }
+
+        .accordion-content {
+            position: relative; z-index: 10;
+            width: 100%; padding: 0 5vw;
+            display: flex; align-items: center; justify-content: space-between;
+            height: 100%;
+        }
+
+        .accordion-header {
+            display: flex; align-items: baseline; gap: 2rem;
+            transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        .accordion-item.active .accordion-header { transform: translateX(20px); }
+
+        .accordion-num { font-family: var(--font-gaming); opacity: 0.5; font-size: 0.9rem; }
+        .accordion-title { font-family: var(--font-serif); font-size: clamp(2.5rem, 5vw, 5rem); italic; line-height: 1; transition: color 0.3s; }
+        .accordion-item:hover .accordion-title, .accordion-item.active .accordion-title { color: var(--salon-accent); }
+
+        .accordion-details {
+            display: flex; align-items: center; gap: 3rem;
+            opacity: 0; transform: translateY(20px);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .accordion-item.active .accordion-details { opacity: 1; transform: translateY(0); transition-delay: 0.2s; }
+        
+        .accordion-price { font-family: var(--font-sans); font-size: 1.1rem; letter-spacing: 0.05em; font-weight: 300; }
+        
+        .accordion-desc { max-width: 300px; font-size: 0.8rem; line-height: 1.6; opacity: 0.8; display: none; }
+        @media (min-width: 1024px) { .accordion-desc { display: block; } }
+
+        .watermark-num {
+            position: absolute; right: 5%; bottom: -10%;
+            font-family: var(--font-serif); font-size: 15rem; line-height: 1;
+            color: rgba(255,255,255,0.02); pointer-events: none; z-index: 2;
+            transition: transform 0.8s, opacity 0.8s; opacity: 0; transform: translateY(50px);
+            display: none;
+        }
+        @media (min-width: 768px) { .watermark-num { display: block; } }
+        .accordion-item.active .watermark-num { opacity: 1; transform: translateY(0); }
+
+        @media (max-width: 768px) {
+            .accordion-content { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1rem; }
+            .accordion-details { flex-direction: column; align-items: flex-start; gap: 1rem; }
+            .accordion-item.active { flex: 8; }
+        }
+
+        /* --- LOOKBOOK (DEPTH GRID DESIGN) --- */
+        .lookbook-section { padding: 10vw 6vw; background: var(--obsidian); position: relative; z-index: 10; }
+        .depth-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 2vw;
+            width: 100%;
+        }
+        .depth-item { position: relative; overflow: hidden; background: #111; cursor: pointer; }
+        .depth-item img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); transition: filter 1s, transform 2s cubic-bezier(0.16, 1, 0.3, 1); }
+        .depth-item:hover img { filter: grayscale(0); transform: scale(1.1); }
+        .depth-reveal { position: absolute; inset: 0; background: var(--obsidian); transform-origin: top; z-index: 2; }
+        .depth-tag { position: absolute; bottom: 1.5rem; left: 1.5rem; font-size: 8px; text-transform: uppercase; letter-spacing: 0.4em; color: var(--bone); opacity: 0; transition: opacity 0.5s; z-index: 3; }
+        .depth-item:hover .depth-tag { opacity: 0.7; }
+
+        /* --- FORM REFINEMENT --- */
+        .luxury-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23D4A373'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.2em;
+            color: var(--bone) !important;
+            background-color: var(--obsidian) !important;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .luxury-select option { background-color: var(--obsidian); color: var(--bone); padding: 1rem; }
+
+        /* --- UTILS --- */
+        .btn-luxury {
+            border: 1px solid var(--salon-accent); padding: 0.8rem 2.2rem; border-radius: 200px;
+            text-transform: uppercase; font-size: 9px; letter-spacing: 0.2em;
+            color: var(--salon-accent); position: relative; overflow: hidden;
+            transition: color 0.4s, background-color 0.4s; text-align: center; display: inline-block;
+            cursor: pointer !important;
+        }
+        .btn-luxury::before { content:''; position: absolute; top:0; left:0; width:100%; height:100%; background: var(--salon-accent); transform: scaleX(0); transform-origin: right; transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1); z-index: -1; }
+        .btn-luxury:hover::before { transform: scaleX(1); transform-origin: left; }
+        .btn-luxury:hover { color: var(--obsidian); }
+        .theme-dark-btn { border-color: var(--obsidian) !important; color: var(--obsidian) !important; }
+        .theme-dark-btn:hover { color: var(--bone) !important; }
+        .theme-dark-btn::before { background: var(--obsidian) !important; }
+
+        canvas { width: 100%; height: 100%; object-fit: cover; }
+        .canvas-container { position: relative; width: 100%; height: 60vh; border-radius: 4px; overflow: hidden; background: var(--bone); }
+        .hero-title { font-family: var(--font-gaming); font-size: clamp(3rem, 12vw, 15rem); line-height: 0.8; letter-spacing: -0.04em; font-weight: 700; text-transform: uppercase; }
+        .brand-logo { font-family: var(--font-gaming); font-weight: 700; letter-spacing: -0.05em; font-size: 1.5rem; }
+
+        /* Sub Gallery Grid Item Animation */
+        .sub-grid-item { position: relative; overflow: hidden; opacity: 0; transform: translateY(30px); background: #0F0F0F; cursor: zoom-in; border-radius: 2px; }
+        .sub-grid-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.5s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s; }
+        .sub-grid-item:hover img { transform: scale(1.05); filter: brightness(1.1); }
+    </style>
+</head>
+<body>
+    <div class="preloader">
+        <div class="brand-logo text-3xl italic tracking-widest text-salon-pink">Beautysmith</div>
+        <div class="loader-line"></div>
+    </div>
+
+    <div class="grain"></div>
+    <div class="cursor"></div>
+    <div class="cursor-follower"></div>
+
+    <div class="lightbox-modal" id="lightbox">
+        <div class="absolute top-10 right-10 text-bone text-[10px] uppercase tracking-widest cursor-pointer">Click to Close</div>
+        <img src="" alt="Enlarged view" class="lightbox-content">
+    </div>
+
+    <!-- SUB GALLERY POP-OUT -->
+    <div class="sub-gallery-overlay" id="subGalleryOverlay" data-lenis-prevent>
+        <div class="fixed top-10 right-10 cursor-pointer close-sub-gallery text-[10px] uppercase tracking-widest text-bone z-[3100] group">
+            <span class="opacity-40 group-hover:opacity-100 transition-opacity">[ Return to Portfolio ]</span>
+        </div>
+        
+        <div class="px-6 md:px-20 mb-20 relative">
+            <span class="text-salon-accent text-[10px] uppercase tracking-[0.5em] mb-4 block" id="subGalleryLabel">Category Collection</span>
+            <h2 class="text-6xl md:text-[8vw] font-serif italic text-bone" id="subGalleryTitle">The Series</h2>
+        </div>
+
+        <div class="px-6 md:px-20 pb-20">
+            <div class="depth-grid" id="subGalleryGrid">
+                <!-- Dynamically injected depth grid items -->
+            </div>
+        </div>
+        
+        <div class="text-center py-20 border-t border-white/5 mx-6 md:mx-20">
+            <button class="btn-luxury close-sub-gallery px-12 py-5">Close Exhibition</button>
+        </div>
+    </div>
+
+    <!-- MENU OVERLAY -->
+    <div class="menu-overlay" id="menuOverlay">
+        <div class="absolute top-10 right-10 cursor-pointer close-menu text-[10px] uppercase tracking-widest">[ Close ]</div>
+        <nav class="flex flex-col space-y-6">
+            <div class="menu-link-item" onclick="closeMenuAndScroll('#about')">Philosophy</div>
+            <div class="menu-link-item" onclick="closeMenuAndScroll('#atelier-menu')">The Menu</div>
+            <div class="menu-link-item" onclick="closeMenuAndScroll('#gallery')">Lookbook</div>
+            <div class="menu-link-item" onclick="closeMenuAndScroll('#artisans')">Collective</div>
+            <div class="menu-link-item" onclick="closeMenuAndScroll('#contact')">Contact</div>
+        </nav>
+    </div>
+
+    <!-- BOOKING MODAL -->
+    <div class="booking-modal" id="bookingModal">
+        <div class="absolute top-10 right-10 cursor-pointer close-booking text-[10px] uppercase tracking-widest text-white">[ Close ]</div>
+        <div class="p-10 md:p-20 flex flex-col h-full justify-center">
+            <span class="text-salon-accent text-[9px] uppercase tracking-[0.5em] mb-4 block">Secure Your Sanctuary</span>
+            <h2 class="text-4xl md:text-6xl font-serif mb-12 text-bone italic">Reservations</h2>
+            <form class="space-y-8 max-w-sm">
+                <input type="text" placeholder="Your Identity" class="w-full bg-transparent border-b border-white/10 py-4 text-white outline-none focus:border-salon-accent transition-colors">
+                <input type="email" placeholder="Email Address" class="w-full bg-transparent border-b border-white/10 py-4 text-white outline-none focus:border-salon-accent transition-colors">
+                <select id="experienceSelect" class="w-full bg-transparent py-5 text-bone outline-none focus:border-salon-accent transition-colors luxury-select cursor-pointer">
+                    <option class="bg-obsidian" value="" disabled selected>Select Your Experience</option>
+                    <option class="bg-obsidian" value="sculpting">Atelier Sculpting (Barber)</option>
+                    <option class="bg-obsidian" value="alchemy">Skin Alchemy (Cosmetic)</option>
+                    <option class="bg-obsidian" value="ritual">Molecular Ritual (Spa)</option>
+                    <option class="bg-obsidian" value="editorial">Editorial Styling</option>
+                </select>
+                <div class="pt-6">
+                    <button type="button" class="btn-luxury w-full py-5">Request Consultation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <nav class="fixed top-0 left-0 w-full p-8 flex justify-between items-center z-[1400] mix-blend-difference">
+        <div class="brand-logo text-2xl tracking-tighter text-bone">Beautysmith</div>
+        <div class="flex items-center space-x-10">
+            <button class="text-[10px] uppercase tracking-[0.3em] text-bone open-menu">Index</button>
+            <button class="btn-luxury open-booking hidden md:block">Reserve</button>
+        </div>
+    </nav>
+
+    <main id="main">
+        <!-- HERO -->
+        <section class="min-h-screen w-full relative overflow-hidden bg-black z-[5]">
+            <div class="absolute top-0 left-0 w-full h-full pointer-events-none">
+                <video id="heroVideo" autoplay loop muted playsinline class="w-full h-full object-cover opacity-60">
+                    <source src="https://res.cloudinary.com/dhpcescz8/video/upload/v1769792913/Aerial_Drone_Shot_Generation_avbxyl.mp4" type="video/mp4">
+                </video>
+            </div>
+            
+            <div class="absolute inset-0 z-10 p-6 md:p-12 flex flex-col justify-between">
+                <!-- Top Left: Location -->
+                <div class="animate-reveal mt-20 md:mt-24 pointer-events-auto flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-3 h-3 text-salon-accent">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+                    </svg>
+                    <span class="block text-salon-accent uppercase tracking-[0.2em] text-[10px]">Located at the Well, Karen</span>
+                </div>
+
+                <!-- Bottom Right: Description -->
+                <div class="self-end max-w-sm md:max-w-md animate-reveal">
+                    <p class="text-sm md:text-base font-light opacity-90 leading-relaxed text-right text-bone">
+                        Crafting high-fashion identities through molecular precision. Nairobi's premier editorial sanctuary.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHILOSOPHY -->
+        <section id="about" class="relative z-[10] w-full min-h-screen flex items-center justify-center bg-[#F5F2EB]" data-theme="light">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-24 items-center w-full max-w-screen-2xl mx-auto px-6 md:px-20">
+                <div class="z-40">
+                    <span class="text-xs uppercase tracking-widest text-salon-accent mb-6 block opacity-0 reveal-text text-[#0A0A0A]">Our Philosophy</span>
+                    <h2 class="text-6xl md:text-8xl lg:text-9xl leading-[0.9] mb-12 animate-split parallax-title text-[#0A0A0A]">The <span class="italic">Alchemy</span><br>of Self</h2>
+                    <p class="text-lg font-light leading-relaxed text-[#0A0A0A] opacity-100 mb-12 word-reveal-paragraph text-[#0A0A0A]">
+                        Refinement is an act of subtraction. We reveal your essential structure through molecular hair sculpting and organic pigments.
+                    </p>
+                    <button class="btn-luxury border-[#0A0A0A] text-[#0A0A0A] opacity-0 reveal-text open-menu">Read Manifesto</button>
+                </div>
+                <div class="relative h-[60vh] w-full overflow-hidden rounded-[2px] shadow-soft">
+                    <img src="https://res.cloudinary.com/dhpcescz8/image/upload/v1769793823/beautysmith_aqpbo9.jpg" alt="Beautysmith Philosophy" class="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-1000">
+                </div>
+            </div>
+        </section>
+
+        <!-- ATELIER MENU (KINETIC ACCORDION) -->
+        <section id="atelier-menu" class="menu-accordion-section" data-theme="dark">
+            <!-- 1. SCULPT -->
+            <div class="accordion-item group active" data-value="sculpting">
+                <span class="watermark-num">01</span>
+                <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753685235/natural_n5fsbo.jpg" class="accordion-bg" alt="Sculpt">
+                <div class="accordion-content">
+                    <div class="accordion-header">
+                        <span class="accordion-num">01</span>
+                        <h3 class="accordion-title">Atelier Sculpt</h3>
+                    </div>
+                    <div class="accordion-details">
+                        <span class="accordion-desc">Precision Architecture / Weight Removal</span>
+                        <span class="accordion-price">12,000 KES</span>
+                        <button class="btn-luxury theme-dark-btn py-2 px-6 text-[9px] trigger-booking" data-value="sculpting">Reserve</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. ALCHEMY -->
+            <div class="accordion-item group" data-value="alchemy">
+                <span class="watermark-num">02</span>
+                <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1754121549/Whisk_ccb6bbd703_xfmngr.jpg" class="accordion-bg" alt="Alchemy">
+                <div class="accordion-content">
+                    <div class="accordion-header">
+                        <span class="accordion-num">02</span>
+                        <h3 class="accordion-title">Skin Alchemie</h3>
+                    </div>
+                    <div class="accordion-details">
+                        <span class="accordion-desc">Molecular Dermal Repair / Peptide Infusion</span>
+                        <span class="accordion-price">8,500 KES</span>
+                        <button class="btn-luxury theme-dark-btn py-2 px-6 text-[9px] trigger-booking" data-value="alchemy">Reserve</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. RITUAL -->
+            <div class="accordion-item group" data-value="ritual">
+                <span class="watermark-num">03</span>
+                <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753685235/treatment_wnk1wm.jpg" class="accordion-bg" alt="Ritual">
+                <div class="accordion-content">
+                    <div class="accordion-header">
+                        <span class="accordion-num">03</span>
+                        <h3 class="accordion-title">Molecular Ritual</h3>
+                    </div>
+                    <div class="accordion-details">
+                        <span class="accordion-desc">Full Body Restoration / Tension Release</span>
+                        <span class="accordion-price">15,000 KES</span>
+                        <button class="btn-luxury theme-dark-btn py-2 px-6 text-[9px] trigger-booking" data-value="ritual">Reserve</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. TALONS -->
+            <div class="accordion-item group" data-value="talons">
+                <span class="watermark-num">04</span>
+                <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753683879/manicure_fxjdnw.jpg" class="accordion-bg" alt="Talons">
+                <div class="accordion-content">
+                    <div class="accordion-header">
+                        <span class="accordion-num">04</span>
+                        <h3 class="accordion-title">Talon Artistry</h3>
+                    </div>
+                    <div class="accordion-details">
+                        <span class="accordion-desc">Structural Gel / Hand-Painted Detail</span>
+                        <span class="accordion-price">6,000 KES</span>
+                        <button class="btn-luxury theme-dark-btn py-2 px-6 text-[9px] trigger-booking" data-value="editorial">Reserve</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. PRIVATE -->
+            <div class="accordion-item group" data-value="private">
+                <span class="watermark-num">05</span>
+                <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753683880/sallon_qkqdig.jpg" class="accordion-bg" alt="Private">
+                <div class="accordion-content">
+                    <div class="accordion-header">
+                        <span class="accordion-num">05</span>
+                        <h3 class="accordion-title">Private Atelier</h3>
+                    </div>
+                    <div class="accordion-details">
+                        <span class="accordion-desc">Sole Sanctuary Occupancy / 4 Hours</span>
+                        <span class="accordion-price">50,000 KES</span>
+                        <button class="btn-luxury theme-dark-btn py-2 px-6 text-[9px] trigger-booking" data-value="ritual">Inquire</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MARQUEE BRIDGE -->
+        <div class="marquee-bridge relative z-[28]">
+            <div class="marquee-inner">
+                <span class="marquee-text">The Art of <span class="italic">Refinement</span> <span class="sep">✦</span> Molecular <span class="italic">Alchemie</span> <span class="sep">✦</span> Architectural <span class="italic">Sculpting</span> <span class="sep">✦</span></span>
+                <span class="marquee-text">The Art of <span class="italic">Refinement</span> <span class="sep">✦</span> Molecular <span class="italic">Alchemie</span> <span class="sep">✦</span> Architectural <span class="italic">Sculpting</span> <span class="sep">✦</span></span>
+                <span class="marquee-text">The Art of <span class="italic">Refinement</span> <span class="sep">✦</span> Molecular <span class="italic">Alchemie</span> <span class="sep">✦</span> Architectural <span class="italic">Sculpting</span> <span class="sep">✦</span></span>
+            </div>
+        </div>
+
+        <!-- LOOKBOOK EDITORIAL (DEPTH GRID PORTALS) -->
+        <section id="gallery" class="lookbook-section relative z-[30]">
+            <div class="mb-32 flex flex-col md:flex-row justify-between items-end gap-10">
+                <div class="reveal-text">
+                    <span class="text-salon-accent text-[10px] uppercase tracking-[0.5em] mb-4 block">Visual Exhibition 2026</span>
+                    <h2 class="text-7xl md:text-[9vw] font-serif italic leading-none text-bone parallax-title">Lookbook</h2>
+                </div>
+                <p class="max-w-xs text-[10px] uppercase tracking-[0.3em] opacity-40 text-right leading-relaxed text-bone">
+                    Click a category portal to reveal its full editorial series.
+                </p>
+            </div>
+            
+            <div class="depth-grid">
+                <!-- Portal 1: Barbering (Large) -->
+                <div class="depth-item col-span-12 md:col-span-8 h-[80vh] group" data-category="barbering" data-speed="0.8">
+                    <span class="depth-tag">Barbering // The Sculptor</span>
+                    <!-- Updated Barber Image -->
+                    <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753685235/natural_n5fsbo.jpg" alt="Sculpting Series">
+                    <div class="depth-reveal"></div>
+                </div>
+
+                <!-- Portal 2: Spa (Tall) -->
+                <div class="depth-item col-span-12 md:col-span-4 h-[60vh] md:mt-40 group" data-category="spa" data-speed="1.2">
+                    <span class="depth-tag">Spa // The Sanctuary</span>
+                    <!-- Updated Spa Image -->
+                    <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753685235/treatment_wnk1wm.jpg" alt="Sanctuary Series">
+                    <div class="depth-reveal"></div>
+                </div>
+
+                <!-- Portal 3: Cosmetic (Floating Small) -->
+                <div class="depth-item col-span-12 md:col-start-2 md:col-span-5 h-[55vh] md:-mt-32 z-10 border-[1.5vw] border-obsidian group" data-category="cosmetic" data-speed="0.9">
+                    <span class="depth-tag">Cosmetic // The Alchemy</span>
+                    <!-- Updated Cosmetic Image: Braids -->
+                    <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753683879/Braids_xjnqib.jpg" alt="Alchemie Series">
+                    <div class="depth-reveal"></div>
+                </div>
+
+                <!-- Portal 4: Nails (Wide) -->
+                <div class="depth-item col-span-12 md:col-span-6 h-[50vh] mt-10 group" data-category="nails" data-speed="1.1">
+                    <span class="depth-tag">Nails // The Talons</span>
+                    <!-- Updated Nails Image: Manicure -->
+                    <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753683879/manicure_fxjdnw.jpg" alt="Talons Series">
+                    <div class="depth-reveal"></div>
+                </div>
+
+                <!-- Portal 5: Interior (Accent) -->
+                <div class="depth-item col-span-12 md:col-start-8 md:col-span-5 h-[70vh] md:-mt-40 group" data-category="spa" data-speed="1.3">
+                    <span class="depth-tag">Atelier // The Space</span>
+                    <!-- Updated Interior Image: Salon Interior -->
+                    <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753683880/sallon_qkqdig.jpg" alt="Interior Series">
+                    <div class="depth-reveal"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLLECTIVE -->
+        <section id="artisans" class="relative z-[35] py-40 bg-bone text-obsidian" data-theme="light">
+            <div class="text-center mb-32">
+                <h2 class="text-8xl md:text-[10vw] font-serif italic text-[#0A0A0A] parallax-title">The Collective</h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-12 gap-y-24 px-6 md:px-20">
+                <!-- 1. Catherine (High) -->
+                <div class="reveal-text text-center group cursor-crosshair">
+                    <div class="aspect-[3/4] mb-8 overflow-hidden grayscale group-hover:grayscale-0 transition-all duration-700 relative">
+                        <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753687019/Catherine_m6vvoq.jpg" alt="Catherine" class="group-hover:scale-105 transition-transform duration-1000 w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-salon-accent/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <h3 class="text-3xl font-serif italic text-[#0A0A0A]">Catherine</h3>
+                    <p class="text-[10px] uppercase tracking-widest opacity-40 group-hover:opacity-100 transition-opacity">Senior Stylist</p>
+                </div>
+
+                <!-- 2. Njeri (Low - Margin Top) -->
+                <div class="reveal-text md:mt-24 text-center group cursor-crosshair">
+                    <div class="aspect-[3/4] mb-8 overflow-hidden grayscale group-hover:grayscale-0 transition-all duration-700 relative">
+                        <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753687020/njeri_momehb.jpg" alt="Njeri" class="group-hover:scale-105 transition-transform duration-1000 w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-salon-accent/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <h3 class="text-3xl font-serif italic text-[#0A0A0A]">Njeri</h3>
+                    <p class="text-[10px] uppercase tracking-widest opacity-40 group-hover:opacity-100 transition-opacity">Creative Director</p>
+                </div>
+
+                <!-- 3. Wig Specialist (High) -->
+                <div class="reveal-text text-center group cursor-crosshair">
+                    <div class="aspect-[3/4] mb-8 overflow-hidden grayscale group-hover:grayscale-0 transition-all duration-700 relative">
+                        <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753685236/wigin_pokrio.jpg" alt="Specialist" class="group-hover:scale-105 transition-transform duration-1000 w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-salon-accent/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <h3 class="text-3xl font-serif italic text-[#0A0A0A]">Specialist</h3>
+                    <p class="text-[10px] uppercase tracking-widest opacity-40 group-hover:opacity-100 transition-opacity">Wig Installation</p>
+                </div>
+
+                <!-- 4. Install Expert (Low - Margin Top) -->
+                <div class="reveal-text md:mt-24 text-center group cursor-crosshair">
+                    <div class="aspect-[3/4] mb-8 overflow-hidden grayscale group-hover:grayscale-0 transition-all duration-700 relative">
+                        <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753685236/wiginstall_wudpoa.jpg" alt="Artisan" class="group-hover:scale-105 transition-transform duration-1000 w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-salon-accent/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <h3 class="text-3xl font-serif italic text-[#0A0A0A]">Artisan</h3>
+                    <p class="text-[10px] uppercase tracking-widest opacity-40 group-hover:opacity-100 transition-opacity">Technical Lead</p>
+                </div>
+
+                <!-- 5. Maasai (High) -->
+                <div class="reveal-text text-center group cursor-crosshair">
+                    <div class="aspect-[3/4] mb-8 overflow-hidden grayscale group-hover:grayscale-0 transition-all duration-700 relative">
+                        <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753687498/Maasai_t6kqeh.jpg" alt="Maasai" class="group-hover:scale-105 transition-transform duration-1000 w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-salon-accent/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <h3 class="text-3xl font-serif italic text-[#0A0A0A]">Maasai</h3>
+                    <p class="text-[10px] uppercase tracking-widest opacity-40 group-hover:opacity-100 transition-opacity">Cultural Stylist</p>
+                </div>
+
+                <!-- 6. Ann (Low - Margin Top) -->
+                <div class="reveal-text md:mt-24 text-center group cursor-crosshair">
+                    <div class="aspect-[3/4] mb-8 overflow-hidden grayscale group-hover:grayscale-0 transition-all duration-700 relative">
+                        <img src="https://res.cloudinary.com/deasyoglq/image/upload/v1753687496/Ann_gatgo6.jpg" alt="Ann" class="group-hover:scale-105 transition-transform duration-1000 w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-salon-accent/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <h3 class="text-3xl font-serif italic text-[#0A0A0A]">Ann</h3>
+                    <p class="text-[10px] uppercase tracking-widest opacity-40 group-hover:opacity-100 transition-opacity">Color Director</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer id="contact" class="bg-obsidian pt-32 pb-12 px-8 border-t border-white/5 relative z-[40]">
+            <div class="flex flex-col items-center text-center relative z-10">
+                <span class="text-salon-accent text-xs uppercase tracking-[0.5em] mb-10 block text-bone">Forge Your Identity</span>
+                <h2 class="text-7xl md:text-[12vw] font-serif mb-12 italic cursor-pointer footer-cta text-bone transition-opacity duration-300">BOOK NOW</h2>
+                <div class="mb-20">
+                    <button class="btn-luxury open-booking px-16 py-6 scale-125">Secure Your Session</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-12 w-full max-w-6xl pt-16 border-t border-white/5 text-[10px] uppercase tracking-widest opacity-70 text-bone text-center md:text-left">
+                    <div class="flex flex-col gap-4">
+                        <span class="text-salon-accent mb-1 opacity-100">Location & Identity</span>
+                        <span>📍 Located at the Well, Karen</span>
+                        <span>A modern chic Salon, Barber and Spa</span>
+                    </div>
+                    <div class="flex flex-col gap-4">
+                        <span class="text-salon-accent mb-1 opacity-100">Opening Hours</span>
+                        <span>✨ Mon - Sat: 8am - 7pm</span>
+                        <span>✨ Sun & Public Holidays: 9am - 7pm</span>
+                    </div>
+                    <div class="flex flex-col gap-4">
+                        <span class="text-salon-accent mb-1 opacity-100">Contact</span>
+                        <span>📞 0757478682 (Quick Response)</span>
+                        <span>Beauty, cosmetic & personal care</span>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <script>
+        const lenis = new Lenis({ lerp: 0.08 });
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+        gsap.registerPlugin(ScrollTrigger);
+
+        const tlLoad = gsap.timeline();
+        tlLoad.to(".loader-line", { width: "100%", duration: 1.2, ease: "power2.inOut" })
+              .to(".preloader", { yPercent: -100, duration: 1, ease: "expo.inOut" });
+
+        // --- ACCORDION LOGIC ---
+        const accordionItems = document.querySelectorAll('.accordion-item');
+        
+        // Manual control for accordion
+        accordionItems.forEach(item => {
+            item.addEventListener('mouseenter', () => {
+                if(window.innerWidth > 1024) {
+                    accordionItems.forEach(el => el.classList.remove('active'));
+                    item.classList.add('active');
+                }
+            });
+            item.addEventListener('click', () => {
+                if(window.innerWidth > 1024) {
+                    accordionItems.forEach(el => el.classList.remove('active'));
+                    item.classList.add('active');
+                }
+            });
+        });
+
+        // --- BOOKING TRIGGER ---
+        document.querySelectorAll('.trigger-booking').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation(); 
+                const val = btn.getAttribute('data-value');
+                const select = document.getElementById('experienceSelect');
+                if(select) select.value = val;
+                
+                const modal = document.getElementById('bookingModal');
+                gsap.to(modal, { x: 0, duration: 0.8, ease: "expo.inOut" });
+            });
+        });
+
+        // --- MAGNETIC BUTTON EFFECT ---
+        document.querySelectorAll('.btn-luxury').forEach(btn => {
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                gsap.to(btn, { x: x * 0.2, y: y * 0.2, duration: 0.3 });
+            });
+            btn.addEventListener('mouseleave', () => {
+                gsap.to(btn, { x: 0, y: 0, duration: 0.3 });
+            });
+        });
+
+        // --- HERO PARALLAX ---
+        gsap.to(".animate-reveal", {
+            yPercent: 50,
+            ease: "none",
+            scrollTrigger: {
+                trigger: "#main",
+                start: "top top",
+                end: "bottom top",
+                scrub: true
+            }
+        });
+
+        // --- PARALLAX TITLES ---
+        gsap.utils.toArray(".parallax-title").forEach(title => {
+            gsap.to(title, {
+                xPercent: -10,
+                ease: "none",
+                scrollTrigger: {
+                    trigger: title,
+                    start: "top bottom",
+                    end: "bottom top",
+                    scrub: true
+                }
+            });
+        });
+
+        // --- PARAGRAPH WORD REVEAL ---
+        const paragraph = document.querySelector('.word-reveal-paragraph');
+        if(paragraph) {
+            const text = paragraph.innerText;
+            paragraph.innerHTML = text.split(' ').map(word => 
+                `<span class="word"><span class="word-inner">${word}</span></span>`
+            ).join(' ');
+            
+            gsap.from(paragraph.querySelectorAll('.word-inner'), {
+                y: "100%", opacity: 0, duration: 1, ease: "power4.out", stagger: 0.02,
+                scrollTrigger: { trigger: paragraph, start: "top 85%" }
+            });
+        }
+
+        // --- LOOKBOOK SUB-GALLERY ---
+        const galleryData = {
+            barbering: [
+                // Updated Barber Images
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753685236/wiginstall_wudpoa.jpg", span: "col-span-12 md:col-span-8 h-[70vh]" }, // Wig Install
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753687020/njeri_momehb.jpg", span: "col-span-12 md:col-span-4 h-[70vh]" }, // Njeri
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753685236/wiginstall_wudpoa.jpg", span: "col-span-6 md:col-span-4 h-[50vh]" }, // Wig Install
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753687496/Ann_gatgo6.jpg", span: "col-span-6 md:col-span-8 h-[50vh]" }, // Ann
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753685235/natural_n5fsbo.jpg", span: "col-span-6 h-[60vh]" }, // Natural
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753687020/njeri_momehb.jpg", span: "col-span-6 h-[60vh]" }  // Njeri
+            ],
+            spa: [
+                // Updated Spa Images
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753685235/treatment_wnk1wm.jpg", span: "col-span-12 md:col-span-7 h-[80vh]" }, // Treatment
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753683880/sallon_qkqdig.jpg", span: "col-span-12 md:col-span-5 h-[80vh]" }, // Interior
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753685235/treatment_wnk1wm.jpg", span: "col-span-12 h-[60vh]" }, // Treatment
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1754121448/Whisk_01d3536989_j88ffp.jpg", span: "col-span-6 h-[60vh]" }, // Whisk 1 (Calm)
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753683880/sallon_qkqdig.jpg", span: "col-span-6 h-[60vh]" }  // Salon Interior
+            ],
+            cosmetic: [
+                // Updated Cosmetic Images
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753683879/Braids_xjnqib.jpg", span: "col-span-12 h-[80vh]" }, // Braids (Hero)
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753685235/treatment_wnk1wm.jpg", span: "col-span-6 h-[50vh]" }, // Treatment
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1754121448/Whisk_01d3536989_j88ffp.jpg", span: "col-span-6 h-[50vh]" }, // Whisk 1
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1754121549/Whisk_ccb6bbd703_xfmngr.jpg", span: "col-span-6 h-[70vh]" }, // Whisk 2
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1754121760/Whisk_41649c9de7_lfw6e8.jpg", span: "col-span-6 h-[70vh]" }  // Whisk 3
+            ],
+            nails: [
+                // Updated Nails Images
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753683879/manicure_fxjdnw.jpg", span: "col-span-12 md:col-span-8 h-[70vh]" }, // Manicure (Hero)
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753683879/group_qexm6g.jpg", span: "col-span-12 md:col-span-4 h-[70vh]" }, // Group
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753683879/nails_yngn9f.jpg", span: "col-span-6 h-[60vh]" }, // Nails
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1753683880/sallon_qkqdig.jpg", span: "col-span-6 h-[60vh]" }, // Salon
+                { src: "https://res.cloudinary.com/deasyoglq/image/upload/v1754121412/Whisk_f68eada34b_ktdbiw.jpg", span: "col-span-12 h-[60vh]" }  // Whisk Nail
+            ]
+        };
+
+        const overlay = document.getElementById('subGalleryOverlay');
+        const grid = document.getElementById('subGalleryGrid');
+        const label = document.getElementById('subGalleryLabel');
+        const title = document.getElementById('subGalleryTitle');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = lightbox.querySelector('img');
+
+        function openLightbox(src) {
+            lightboxImg.src = src;
+            lightbox.classList.add('active');
+            // We don't necessarily need to stop lenis here if it's already stopped by the overlay,
+            // but if opening from main page, we might. 
+            // For this specific flow (lightbox opens from overlay), scrolling is already handled by overlay.
+        }
+
+        lightbox.addEventListener('click', () => {
+            lightbox.classList.remove('active');
+        });
+
+        document.querySelectorAll('.depth-item').forEach(item => {
+            // Apply vertical parallax to image inside item
+            const img = item.querySelector('img');
+            const speed = parseFloat(item.getAttribute('data-speed')) || 1;
+            
+            gsap.to(img, {
+                yPercent: 15 * speed,
+                ease: "none",
+                scrollTrigger: {
+                    trigger: item,
+                    scrub: true
+                }
+            });
+
+            item.addEventListener('click', () => {
+                const category = item.getAttribute('data-category');
+                const data = galleryData[category];
+                if(!data) return;
+
+                // Stop main scroll so background doesn't move
+                lenis.stop();
+
+                label.innerText = category.charAt(0).toUpperCase() + category.slice(1) + " Exhibition Series";
+                title.innerText = "The " + category.charAt(0).toUpperCase() + category.slice(1) + " Collection";
+
+                grid.innerHTML = '';
+                data.forEach((asset) => {
+                    const div = document.createElement('div');
+                    const highResSrc = `${asset.src}?auto=format&fit=crop&q=90&w=1600`;
+                    div.className = `sub-grid-item ${asset.span}`;
+                    div.innerHTML = `<img src="${asset.src}?auto=format&fit=crop&q=80&w=1200" alt="Artistry">`;
+                    
+                    div.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        openLightbox(highResSrc);
+                    });
+                    
+                    grid.appendChild(div);
+                });
+
+                overlay.style.visibility = 'visible';
+                gsap.to(overlay, { opacity: 1, duration: 0.6, ease: "power4.out" });
+                
+                gsap.to('.sub-grid-item', {
+                    opacity: 1, y: 0, stagger: 0.05, duration: 1.2, ease: "power3.out", delay: 0.2
+                });
+
+                overlay.scrollTop = 0;
+            });
+
+            gsap.to(item.querySelector('.depth-reveal'), {
+                scaleY: 0, ease: "power4.inOut", duration: 1.8,
+                scrollTrigger: {
+                    trigger: item, start: "top 90%", toggleActions: "play none none reverse"
+                }
+            });
+        });
+
+        document.querySelectorAll('.close-sub-gallery').forEach(btn => {
+            btn.addEventListener('click', () => {
+                gsap.to(overlay, { 
+                    opacity: 0, duration: 0.5, onComplete: () => {
+                        overlay.style.visibility = 'hidden';
+                        grid.innerHTML = '';
+                        lenis.start(); // Resume main scroll
+                    }
+                });
+            });
+        });
+
+        // --- GLOBAL STYLING ANIMATIONS ---
+        document.querySelectorAll('.animate-split').forEach(target => {
+            const text = target.innerText; target.innerHTML = '';
+            text.split('').forEach(char => {
+                const span = document.createElement('span');
+                span.innerText = char === ' ' ? '\u00A0' : char;
+                span.className = 'char inline-block';
+                target.appendChild(span);
+            });
+            gsap.from(target.querySelectorAll('.char'), {
+                y: 80, opacity: 0, stagger: 0.02, duration: 1.2, ease: "expo.out", scrollTrigger: { trigger: target, start: "top 85%" }
+            });
+        });
+
+        gsap.utils.toArray('.reveal-text').forEach(el => {
+            gsap.to(el, { opacity: 1, y: 0, duration: 1.5, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 90%" } });
+        });
+
+        const lightSections = document.querySelectorAll('[data-theme="light"]');
+        lightSections.forEach(section => {
+            ScrollTrigger.create({
+                trigger: section, start: "top 50%", end: "bottom 50%",
+                onEnter: () => gsap.to("body", { backgroundColor: "var(--bone)", color: "var(--obsidian)", duration: 0.8 }),
+                onLeave: () => gsap.to("body", { backgroundColor: "var(--obsidian)", color: "var(--bone)", duration: 0.8 }),
+                onEnterBack: () => gsap.to("body", { backgroundColor: "var(--bone)", color: "var(--obsidian)", duration: 0.8 }),
+                onLeaveBack: () => gsap.to("body", { backgroundColor: "var(--obsidian)", color: "var(--bone)", duration: 0.8 })
+            });
+        });
+
+        // --- OVERLAYS ---
+        document.querySelector('.open-menu').addEventListener('click', () => {
+            const menu = document.getElementById('menuOverlay'); menu.style.visibility = 'visible';
+            gsap.to(menu, { opacity: 1, y: 0, duration: 0.8, ease: "expo.inOut" });
+        });
+        document.querySelector('.close-menu').addEventListener('click', () => {
+            const menu = document.getElementById('menuOverlay');
+            gsap.to(menu, { opacity: 0, y: "-100%", duration: 0.8, onComplete: () => menu.style.visibility = 'hidden' });
+        });
+        document.querySelectorAll('.open-booking').forEach(btn => btn.addEventListener('click', () => {
+            const modal = document.getElementById('bookingModal'); modal.style.visibility = 'visible';
+            gsap.to(modal, { x: 0, duration: 0.8, ease: "expo.inOut" });
+        }));
+        document.querySelector('.close-booking').addEventListener('click', () => {
+            const modal = document.getElementById('bookingModal');
+            gsap.to(modal, { x: "100%", duration: 0.8 });
+        });
+
+        function closeMenuAndScroll(target) {
+            const menu = document.getElementById('menuOverlay');
+            gsap.to(menu, { opacity: 0, y: "-100%", duration: 0.5, onComplete: () => {
+                menu.style.visibility = 'hidden';
+                lenis.scrollTo(target, { offset: -50, duration: 1.5 });
+            }});
+        }
+
+        window.addEventListener('resize', () => { ScrollTrigger.refresh(); });
+        
+        const cursor = document.querySelector('.cursor'); const follower = document.querySelector('.cursor-follower');
+        document.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0 });
+            gsap.to(follower, { x: e.clientX - 20, y: e.clientY - 20, duration: 0.15 });
+        });
+
+        // FOOTER HOVER
+        const footerCta = document.querySelector('.footer-cta');
+        if(footerCta) {
+            footerCta.addEventListener('mouseenter', () => {
+                gsap.to(footerCta, { letterSpacing: "0.05em", color: "var(--salon-accent)", duration: 0.5 });
+            });
+            footerCta.addEventListener('mouseleave', () => {
+                gsap.to(footerCta, { letterSpacing: "0", color: "var(--bone)", duration: 0.5 });
+            });
+        }
+    </script>
+</body>
+</html>
